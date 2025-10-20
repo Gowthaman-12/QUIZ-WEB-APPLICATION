@@ -1,0 +1,193 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Quiz Competition</title>
+<style>
+body
+{
+font-family:Arial;background:#f2f2f2;padding:20px
+}
+.container{
+max-width:600px;
+margin:auto;
+background:white;
+padding:20px;border-radius:10px;
+box-shadow:0 0 10px rgba(0,0,0,0.1)}
+button{
+font-size:18px;
+padding:10px 20px;
+border:none;
+background:#4CAF50;color:white;border-radius:25px;cursor:pointer
+}
+button:hover{
+background:#45a049
+}
+input{
+font-size: 18px; 
+width:350px;
+height:40px;
+border-radius:25px;}
+label{
+width:200px;
+font-size: 20px;
+}
+.hidden{
+display:none
+}
+.choice{
+display:block;margin:6px 0;padding:8px;background:#eee;border-radius:5px;cursor:pointer
+}
+.choice:hover{background:#ddd
+}
+.result{
+font-size:20px;font-weight:bold;padding:15px;margin-top:20px
+}
+.pass{color:green}
+.fail{color:red}
+.progress-container{
+background:#ddd;border-radius:20px;overflow:hidden;margin-bottom:10px;height:20px
+}
+.progress-bar{
+height:100%;background:#4CAF50;width:0%;transition:width 0.3s ease
+}
+
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>Quiz Competition</h2>
+  <div id="start-screen">
+    <label style="display: inline-block; width: 120px;">Name: <input type="text" id="name"></label><br><br>
+    <label style="display: inline-block; width: 120px;">Register No: <input type="text" id="regno"></label><br><br>
+    <button id="start-btn">Start Quiz</button>
+  </div>
+ 
+  <div id="quiz-screen" class="hidden">
+    <div class="progress-container">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    <div id="question-text"></div>
+    <div id="choices"></div>
+    <div style="margin-top:10px;">Question <span id="qnum"></span>/10</div>
+  </div>
+
+  <div id="result-screen" class="hidden">
+    <h3>Result</h3>
+    <div id="summary"></div>
+  </div>
+</div>
+
+<script>
+
+const QUESTION_BANK = [
+  
+  { q: 'What does HTML stand for?', choices: ['HyperText Markup Language', 'HighText Machine Language', 'HyperTool Multi Language', 'Hyperlink and Text Markup Language'], answer: 0 },
+  { q: 'Which HTML tag is used to define the largest heading?', choices: ['<h6>', '<h1>', '<heading>', '<head>'], answer: 1 },
+  { q: 'Which CSS property controls the text size?', choices: ['font-style', 'text-size', 'font-size', 'text-style'], answer: 2 },
+  { q: 'Which HTML attribute is used to define inline styles?', choices: ['style', 'class', 'styles', 'font'], answer: 0 },
+  { q: 'What does CSS stand for?', choices: ['Colorful Style Sheets', 'Creative Style Sheets', 'Cascading Style Sheets', 'Computer Style Sheets'], answer: 2 },
+  { q: 'Which HTML tag is used to display an image?', choices: ['<img>', '<image>', '<pic>', '<src>'], answer: 0 },
+  { q: 'Which property is used to change the background color in CSS?', choices: ['color', 'bgcolor', 'background-color', 'background'], answer: 2 },
+  { q: 'Which HTML tag is used to create a hyperlink?', choices: ['<a>', '<link>', '<href>', '<url>'], answer: 0 },
+  { q: 'What is the default method for sending form data?', choices: ['POST', 'GET', 'PUT', 'SEND'], answer: 1 },
+  { q: 'Which CSS property is used to make text bold?', choices: ['font-weight', 'bold', 'text-bold', 'weight'], answer: 0 },
+  { q: 'Which HTML tag is used for creating an ordered list?', choices: ['<ul>', '<ol>', '<li>', '<list>'], answer: 1 },
+  { q: 'What is the correct HTML tag for inserting a line break?', choices: ['<br>', '<lb>', '<break>', '<newline>'], answer: 0 },
+  { q: 'Which CSS property is used to center text horizontally?', choices: ['text-align', 'align', 'horizontal-align', 'center'], answer: 0 },
+  { q: 'Which HTML element is used to define important text?', choices: ['<strong>', '<important>', '<b>', '<i>'], answer: 0 },
+  { q: 'Which JavaScript function is used to print content to the browser console?', choices: ['print()', 'console.log()', 'log()', 'echo()'], answer: 1 },
+  { q: 'What does the <title> tag define in HTML?', choices: ['Main heading', 'Page title in browser tab', 'Subtitle', 'Document body'], answer: 1 },
+  { q: 'Which HTML element is used to define a table row?', choices: ['<td>', '<tr>', '<th>', '<table>'], answer: 1 },
+  { q: 'Which CSS property controls the spacing between lines of text?', choices: ['letter-spacing', 'line-height', 'text-spacing', 'spacing'], answer: 1 },
+  { q: 'Which HTML tag is used to define an unordered list?', choices: ['<ol>', '<ul>', '<list>', '<li>'], answer: 1 },
+  { q: 'Which HTML attribute specifies an alternate text for an image?', choices: ['alt', 'title', 'src', 'longdesc'], answer: 0 }
+
+];
+
+
+function pickRandom(arr, n){
+  const shuffled = arr.slice().sort(()=>Math.random()-0.5);
+  return shuffled.slice(0, n);
+}
+
+const startScreen = document.getElementById('start-screen');
+const quizScreen = document.getElementById('quiz-screen');
+const resultScreen = document.getElementById('result-screen');
+const qText = document.getElementById('question-text');
+const choicesDiv = document.getElementById('choices');
+const qNum = document.getElementById('qnum');
+const summaryDiv = document.getElementById('summary');
+const progressBar = document.getElementById('progress-bar');
+
+let questions = [];
+let currentIndex = 0;
+let score = 0;
+let userName = '';
+let userReg = '';
+
+document.getElementById('start-btn').addEventListener('click', ()=>{
+  userName = document.getElementById('name').value.trim();
+  userReg = document.getElementById('regno').value.trim();
+  if(!userName || !userReg){
+    alert('Please enter name and register number');
+    return;
+  }
+  questions = pickRandom(QUESTION_BANK, 10);
+  currentIndex = 0;
+  score = 0;
+  startScreen.classList.add('hidden');
+  quizScreen.classList.remove('hidden');
+  showQuestion();
+});
+
+function showQuestion(){
+  const q = questions[currentIndex];
+  if(currentIndex >= questions.length) {
+    endQuiz();
+    return;
+  }
+  qText.textContent = q.q;
+  choicesDiv.innerHTML = '';
+  q.choices.forEach((choice, i)=>{
+    const btn = document.createElement('div');
+    btn.className = 'choice';
+    btn.textContent = choice;
+    btn.onclick = ()=>checkAnswer(i);
+    choicesDiv.appendChild(btn);
+  });
+  qNum.textContent = currentIndex + 1;
+  updateProgress();
+}
+
+function checkAnswer(choiceIndex){
+  if(choiceIndex === questions[currentIndex].answer) score++;
+  currentIndex++;
+  if(currentIndex < questions.length){
+    showQuestion();
+  } else {
+    endQuiz();
+  }
+}
+
+function updateProgress(){
+  const percent = ((currentIndex) / questions.length) * 100;
+  progressBar.style.width = percent + '%';
+}
+
+function endQuiz(){
+  updateProgress(); // fill to 100%
+  quizScreen.classList.add('hidden');
+  resultScreen.classList.remove('hidden');
+  const passMark = 5; // Pass if >=5 correct out of 10
+  const status = score >= passMark ? 'PASS' : 'FAIL';
+  summaryDiv.innerHTML = `
+    Name: <b>${userName}</b><br>
+    Register No: <b>${userReg}</b><br>
+    Score: <b>${score}</b> / ${questions.length}<br>
+    Status: <span class="${status==='PASS'?'pass':'fail'}">${status}</span>
+  `;
+}
+</script>
+</body>
+</html>
